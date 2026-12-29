@@ -116,7 +116,7 @@ function UploadError({ error }: { error: LogoUploadError }): ReactNode {
     failed: <Trans>Не получилось загрузить — попробуйте ещё раз</Trans>,
   }[error];
   return (
-    <span role="alert" className="text-[12px] text-coral-underside lg:text-[14px]">
+    <span role="alert" className="text-[12px] text-coral-text lg:text-[14px]">
       {text}
     </span>
   );

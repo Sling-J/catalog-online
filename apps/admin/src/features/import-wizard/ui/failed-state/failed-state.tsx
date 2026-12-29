@@ -45,7 +45,7 @@ export function FailedState({
 }) {
   return (
     <div role="alert" className="mx-auto mt-8 flex max-w-[430px] flex-col items-center text-center lg:mt-14">
-      <span className="flex size-16 items-center justify-center rounded-full bg-[#ffe9e1] text-coral-underside">
+      <span className="flex size-16 items-center justify-center rounded-full bg-[#ffe9e1] text-coral-text">
         <Icon name="warning" size={30} strokeWidth={2.2} />
       </span>
       <h2 className="mt-4 text-title">{title}</h2>

@@ -27,7 +27,7 @@ export function UnpublishShop({ className, onDone }: { className?: string; onDon
         title={<Trans>Снять витрину с публикации?</Trans>}
         text={
           unpublish.isError ? (
-            <span className="text-coral-underside">{messages.failed}</span>
+            <span className="text-coral-text">{messages.failed}</span>
           ) : (
             <Trans>Покупатели по ссылке увидят «Каталог скрыт». Опубликовать снова можно в любой момент.</Trans>
           )

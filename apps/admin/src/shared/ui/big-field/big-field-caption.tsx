@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 const tones = {
   muted: 'text-ink-muted',
-  error: 'text-coral-underside',
+  error: 'text-coral-text',
   ok: 'font-semibold text-stock-in',
   checking: 'font-semibold text-ink-muted',
 } as const;

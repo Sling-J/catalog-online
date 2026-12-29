@@ -137,7 +137,7 @@ export function ValueSheet({
             type="button"
             disabled={removing}
             onClick={() => void remove()}
-            className="mx-auto mt-4 flex items-center gap-1.5 text-[14px] font-semibold text-coral-underside hover:underline disabled:opacity-60"
+            className="mx-auto mt-4 flex items-center gap-1.5 text-[14px] font-semibold text-coral-text hover:underline disabled:opacity-60"
           >
             <Icon name="trash" size={16} />
             <Trans>Удалить значение</Trans>

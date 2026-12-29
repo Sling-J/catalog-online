@@ -40,7 +40,7 @@ export function PriceField({
         )}
       />
       {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-[13px] text-coral-underside">
+        <p id={`${id}-error`} className="mt-1.5 text-[13px] text-coral-text">
           {error}
         </p>
       )}

@@ -61,7 +61,7 @@ export function BlockButton({ shopId, name }: { shopId: string; name: string }) 
             />
           </div>
           {failed && (
-            <p role="alert" className="text-[13px] text-coral-underside">
+            <p role="alert" className="text-[13px] text-coral-text">
               Не получилось. Попробуйте ещё раз
             </p>
           )}

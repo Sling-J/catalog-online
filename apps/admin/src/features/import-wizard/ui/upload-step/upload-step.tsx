@@ -10,7 +10,7 @@ const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files'
 
 function UploadError({ error }: { error: StartImportError }) {
   return (
-    <p role="alert" className="mt-2 text-[13px] text-coral-underside">
+    <p role="alert" className="mt-2 text-[13px] text-coral-text">
       {error === 'type' ? (
         <Trans>Нужен файл Excel (.xlsx) или CSV. Старый .xls сохраните заново как .xlsx.</Trans>
       ) : error === 'size' ? (

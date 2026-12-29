@@ -73,7 +73,7 @@ export function PhotoActions({
           type="button"
           disabled={pending}
           onClick={remove}
-          className="inline-flex h-[52px] items-center justify-center gap-1.5 text-[15px] font-semibold text-coral-underside hover:underline disabled:opacity-50"
+          className="inline-flex h-[52px] items-center justify-center gap-1.5 text-[15px] font-semibold text-coral-text hover:underline disabled:opacity-50"
         >
           <Icon name="trash" size={18} />
           <Trans>Удалить фото</Trans>

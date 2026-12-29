@@ -107,7 +107,7 @@ export function CheckStep({
     </Button>
   );
   const error = failed && (
-    <p role="alert" className="text-[13px] text-coral-underside">
+    <p role="alert" className="text-[13px] text-coral-text">
       <Trans>Не получилось начать загрузку — проверьте связь и попробуйте ещё раз.</Trans>
     </p>
   );

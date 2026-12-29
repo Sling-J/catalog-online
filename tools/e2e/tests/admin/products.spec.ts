@@ -21,12 +21,8 @@ const OPEN_LIST = [
   'POST /v1/admin/preview-token',
 ];
 
-/** Строка товара: на компьютере — ссылка в таблице, на телефоне — элемент списка. */
-const row = (page: Page, name: string) =>
-  page
-    .getByRole('link', { name, exact: true })
-    .or(page.getByRole('listitem').filter({ hasText: name }))
-    .first();
+/** Строка товара — ссылка с названием: в таблице на компьютере и на всю строку списка на телефоне (A39). */
+const row = (page: Page, name: string) => page.getByRole('link', { name, exact: true }).first();
 
 test.beforeEach(async ({ page }) => {
   await newShop(page);

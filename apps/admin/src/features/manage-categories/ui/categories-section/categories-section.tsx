@@ -202,7 +202,7 @@ function DeleteConfirm({
             <Trans>Товаров в ней нет.</Trans>
           )}{' '}
           {error != null && (
-            <span role="alert" className="mt-2 block text-[13px] text-coral-underside">
+            <span role="alert" className="mt-2 block text-[13px] text-coral-text">
               {problemCode(error) === 'category_has_children'
                 ? t`В ней появились подкатегории — сначала перенесите или удалите их.`
                 : t`Не получилось удалить. Проверьте интернет и попробуйте ещё раз.`}

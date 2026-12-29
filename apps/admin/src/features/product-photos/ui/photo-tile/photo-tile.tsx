@@ -81,7 +81,7 @@ export function PhotoTile({
         </span>
       )}
       {failed && (
-        <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-white/80 px-1 text-center text-[12px] leading-tight font-semibold text-coral-underside">
+        <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-white/80 px-1 text-center text-[12px] leading-tight font-semibold text-coral-text">
           <Icon name="warning" size={size === 'cover' ? 28 : 20} />
           {tile.state === 'upload-failed' ? t`Не загрузилось` : t`Не обработалось`}
         </span>

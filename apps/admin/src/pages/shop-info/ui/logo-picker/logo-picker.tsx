@@ -76,7 +76,7 @@ export function LogoPicker({
             <div className="min-w-0 flex-1">{children}</div>
           </div>
           {error && (
-            <p role="alert" className="mt-1.5 text-[13px] text-coral-underside">
+            <p role="alert" className="mt-1.5 text-[13px] text-coral-text">
               {errorText[error]}
             </p>
           )}
@@ -93,7 +93,7 @@ export function LogoPicker({
             >
               <Trans>Сменить логотип</Trans>
             </button>
-            <div className={cx('text-[12px]', error ? 'text-coral-underside' : 'text-ink-muted')}>
+            <div className={cx('text-[12px]', error ? 'text-coral-text' : 'text-ink-muted')}>
               {error ? errorText[error] : <Trans>Квадрат, от 400 px</Trans>}
             </div>
           </div>

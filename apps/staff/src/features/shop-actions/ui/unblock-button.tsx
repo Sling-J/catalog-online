@@ -28,7 +28,7 @@ export function UnblockButton({ shopId, name }: { shopId: string; name: string }
         Разблокировать
       </Button>
       {failed && (
-        <span role="alert" className="text-[13px] text-coral-underside">
+        <span role="alert" className="text-[13px] text-coral-text">
           Не получилось
         </span>
       )}

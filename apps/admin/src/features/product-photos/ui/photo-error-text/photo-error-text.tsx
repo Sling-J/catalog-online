@@ -14,7 +14,7 @@ export function PhotoErrorText({ error, className }: { error: PhotoError; classN
     delete: <Trans>Не получилось удалить фото — попробуйте ещё раз</Trans>,
   }[error];
   return (
-    <p role="alert" className={cx('text-[12px] text-coral-underside', className)}>
+    <p role="alert" className={cx('text-[12px] text-coral-text', className)}>
       {text}
     </p>
   );

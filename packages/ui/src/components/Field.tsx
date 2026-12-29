@@ -35,7 +35,7 @@ export function Field({ label, note, hint, error, className, id, ...rest }: Fiel
         {...rest}
       />
       {error ? (
-        <p id={`${inputId}-error`} className="text-[13px] text-coral-underside">
+        <p id={`${inputId}-error`} className="text-[13px] text-coral-text">
           {error}
         </p>
       ) : hint ? (

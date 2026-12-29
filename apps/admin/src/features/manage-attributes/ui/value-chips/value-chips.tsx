@@ -179,7 +179,7 @@ function AddValue({
         )}
       />
       {error && (
-        <span role="alert" className="text-[13px] text-coral-underside">
+        <span role="alert" className="text-[13px] text-coral-text">
           {error}
         </span>
       )}

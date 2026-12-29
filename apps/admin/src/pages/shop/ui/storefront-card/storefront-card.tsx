@@ -11,7 +11,7 @@ import { useCopied } from '@/shared/hooks';
 const tones: Record<ShopStatus, { pill: string; dot: string }> = {
   published: { pill: 'bg-mint-soft text-mint-ink', dot: 'bg-stock-in' },
   draft: { pill: 'bg-[#fff1d6] text-[#7a4300]', dot: 'bg-[#e8a100]' },
-  blocked: { pill: 'bg-[#ffe6dd] text-coral-underside', dot: 'bg-coral-underside' },
+  blocked: { pill: 'bg-[#ffe6dd] text-coral-text', dot: 'bg-coral-underside' },
 };
 
 // кнопки карточки — не пилюли, а скругление 14 px, без подложки (макет AdminPhone2, экран 8)

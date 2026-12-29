@@ -160,7 +160,7 @@ function DeleteConfirm({
             <Trans>В товарах оно не используется.</Trans>
           )}
           {failed && (
-            <span role="alert" className="mt-2 block text-[13px] text-coral-underside">
+            <span role="alert" className="mt-2 block text-[13px] text-coral-text">
               {t`Не получилось удалить. Проверьте интернет и попробуйте ещё раз.`}
             </span>
           )}

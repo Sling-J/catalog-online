@@ -71,7 +71,7 @@ function StorefrontSummary({
   if (status === 'blocked') {
     return (
       <div className="rounded-[22px] bg-[#ffe6dd] p-4 text-[14px] leading-[1.5]">
-        <div className="font-bold text-coral-underside">
+        <div className="font-bold text-coral-text">
           <Trans>Витрина заблокирована</Trans>
         </div>
         <p className="mt-1 text-ink-soft">

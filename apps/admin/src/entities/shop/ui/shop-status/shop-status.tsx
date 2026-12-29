@@ -5,7 +5,7 @@ import { Trans } from '@lingui/react/macro';
 const tones: Record<Status, { text: string; dot: string }> = {
   published: { text: 'text-stock-in', dot: 'bg-stock-in' },
   draft: { text: 'text-stock-low', dot: 'bg-[#e8a100]' },
-  blocked: { text: 'text-coral-underside', dot: 'bg-coral-underside' },
+  blocked: { text: 'text-coral-text', dot: 'bg-coral-underside' },
 };
 
 /**

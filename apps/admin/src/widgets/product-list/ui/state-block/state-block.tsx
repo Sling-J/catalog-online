@@ -21,7 +21,7 @@ const icons: Record<StateTone, ReactNode> = {
     </span>
   ),
   error: (
-    <span className="mx-auto flex size-16 items-center justify-center rounded-[22px] bg-[#ffe8e0] text-coral-underside">
+    <span className="mx-auto flex size-16 items-center justify-center rounded-[22px] bg-[#ffe8e0] text-coral-text">
       <Icon name="warning" size={28} strokeWidth={2.2} />
     </span>
   ),

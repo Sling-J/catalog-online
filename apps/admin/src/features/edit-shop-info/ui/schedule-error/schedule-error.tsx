@@ -15,7 +15,7 @@ export function ScheduleError({
   const kinds = Object.values(errors);
   if (kinds.length === 0) return null;
   return (
-    <p role="alert" className={className ?? 'mt-2 text-[13px] text-coral-underside'}>
+    <p role="alert" className={className ?? 'mt-2 text-[13px] text-coral-text'}>
       {kinds.includes('time') ? (
         <Trans>Время — в формате 10:00</Trans>
       ) : (

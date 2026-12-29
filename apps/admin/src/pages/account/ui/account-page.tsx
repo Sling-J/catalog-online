@@ -58,7 +58,7 @@ export function AccountPage() {
           )}
         </div>
         <ChangePasswordForm />
-        <LogoutButton className="mt-6 block w-full text-center text-[15px] font-semibold text-coral-underside hover:underline lg:w-auto" />
+        <LogoutButton className="mt-6 block w-full text-center text-[15px] font-semibold text-coral-text hover:underline lg:w-auto" />
       </div>
 
       <div className="fixed inset-x-0 bottom-0 bg-[linear-gradient(rgb(251_250_255/0),var(--color-paper)_30%)] px-4 pt-3 pb-[calc(24px+env(safe-area-inset-bottom))] lg:hidden">

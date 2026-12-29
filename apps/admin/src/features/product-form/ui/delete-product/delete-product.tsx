@@ -29,9 +29,7 @@ export function DeleteProduct({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={cx(
-          'inline-flex items-center gap-1.5 text-[14px] font-semibold text-coral-underside hover:underline',
-        )}
+        className={cx('inline-flex items-center gap-1.5 text-[14px] font-semibold text-coral-text hover:underline')}
       >
         <Icon name="trash" size={16} />
         <Trans>Удалить товар</Trans>

@@ -28,7 +28,7 @@ export function ImpersonateButton({ shopId, name }: { shopId: string; name: stri
         Войти от имени
       </Button>
       {failed && (
-        <span role="alert" className="text-[13px] text-coral-underside">
+        <span role="alert" className="text-[13px] text-coral-text">
           Не получилось
         </span>
       )}

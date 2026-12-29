@@ -6,7 +6,7 @@ import { isStrongPassword } from '@/shared/lib';
 export function PasswordNote({ password, tooShort }: { password: string; tooShort?: boolean }) {
   if (tooShort) {
     return (
-      <span className="text-coral-underside">
+      <span className="text-coral-text">
         <Trans>короткий</Trans>
       </span>
     );

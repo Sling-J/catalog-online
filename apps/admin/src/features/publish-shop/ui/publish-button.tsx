@@ -81,7 +81,7 @@ export function PublishButton({
         <Trans>Опубликовать витрину</Trans>
       </Button>
       {failed ? (
-        <p role="alert" className="mt-2.5 text-center text-[13px] text-coral-underside">
+        <p role="alert" className="mt-2.5 text-center text-[13px] text-coral-text">
           {messages.failed}
         </p>
       ) : (

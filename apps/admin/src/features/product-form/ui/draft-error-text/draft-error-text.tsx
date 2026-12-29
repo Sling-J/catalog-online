@@ -2,7 +2,7 @@
 export function DraftErrorText({ error }: { error: unknown }) {
   if (typeof error !== 'string') return null;
   return (
-    <p role="alert" className="mt-1.5 text-[13px] text-coral-underside">
+    <p role="alert" className="mt-1.5 text-[13px] text-coral-text">
       {error}
     </p>
   );

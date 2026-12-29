@@ -31,6 +31,8 @@
   --color-coral: #ff8f6b;
   --color-coral-underside: #d9532f;
   --color-coral-ink: #2a0a00;
+  /* Текст ошибок и предупреждений на светлом фоне: coral-underside даёт ~4:1, нужно ≥ 4,5:1 (решение 2026-11-16) */
+  --color-coral-text: #b8401c;
   --color-blush: #ff9cc8;
   --color-violet: #7c6cff;
   --color-stock-in: #157a52;

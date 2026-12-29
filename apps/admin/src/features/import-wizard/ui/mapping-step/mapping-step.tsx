@@ -83,7 +83,7 @@ export function MappingStep({
     </Button>
   );
   const error = failed && (
-    <p role="alert" className="text-[13px] text-coral-underside">
+    <p role="alert" className="text-[13px] text-coral-text">
       <Trans>Не получилось сохранить — проверьте связь и попробуйте ещё раз.</Trans>
     </p>
   );

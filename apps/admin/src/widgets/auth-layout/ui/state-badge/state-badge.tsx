@@ -6,7 +6,7 @@ export type StateBadgeKind = 'mail' | 'ok' | 'warn';
 const kinds = {
   mail: { bg: 'bg-lilac-mist', icon: <Icon name="mail" size={30} strokeWidth={2} /> },
   ok: { bg: 'bg-mint text-mint-ink', icon: <Icon name="check" size={32} strokeWidth={2.6} /> },
-  warn: { bg: 'bg-[#ffe9e1] text-coral-underside', icon: <Icon name="warning" size={30} strokeWidth={2.2} /> },
+  warn: { bg: 'bg-[#ffe9e1] text-coral-text', icon: <Icon name="warning" size={30} strokeWidth={2.2} /> },
 } as const;
 
 /** Значок экрана-состояния: 64 px на телефоне, 72 px на компьютере. */

@@ -3,7 +3,7 @@ import type { ShopStatus as Status } from '@catalog/contract';
 const LABELS: Record<Status, { text: string; dot: string; color: string }> = {
   published: { text: 'Опубликован', dot: 'bg-stock-in', color: 'text-stock-in' },
   draft: { text: 'Черновик', dot: 'bg-[#e8a100]', color: 'text-stock-low' },
-  blocked: { text: 'Заблокирован', dot: 'bg-coral-underside', color: 'text-coral-underside' },
+  blocked: { text: 'Заблокирован', dot: 'bg-coral-underside', color: 'text-coral-text' },
 };
 
 /** Статус витрины точкой и словом — как в админке. */

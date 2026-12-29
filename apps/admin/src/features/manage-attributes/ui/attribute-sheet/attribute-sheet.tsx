@@ -130,7 +130,7 @@ export function AttributeSheet({
           <button
             type="button"
             onClick={() => onDelete(attribute)}
-            className="mx-auto mt-4 flex items-center gap-1.5 text-[14px] font-semibold text-coral-underside hover:underline"
+            className="mx-auto mt-4 flex items-center gap-1.5 text-[14px] font-semibold text-coral-text hover:underline"
           >
             <Icon name="trash" size={16} />
             <Trans>Удалить свойство</Trans>
