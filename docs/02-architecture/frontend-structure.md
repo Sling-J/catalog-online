@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: founder
-updated: 2026-11-15
+updated: 2026-12-29
 ---
 
 # Структура кода фронтенда (FSD)
@@ -35,47 +35,30 @@ app → pages → widgets → features → entities → shared
 - `@catalog/contract` — сгенерированные типы, SDK, хуки Query, схемы Zod, моки. Тоже часть `shared`; импортируется напрямую, запросы вручную не пишем (см. `api/` ниже).
 
 ### Файлы маршрутов (TanStack Start / Router)
-Файловый роутер требует каталог маршрутов, поэтому `src/routes/` принадлежит слою `app`. Файл маршрута тонкий: путь, `validateSearch`, `loader` (предзагрузка Query), `head`/SEO и подключение компонента из `pages`. Разметки и бизнес-логики в нём нет. Серверная логика Start (request middleware, определение магазина по поддомену) — тоже в `app`.
+Файловый роутер требует каталог маршрутов, поэтому `src/app/routes/` принадлежит слою `app`. Файл маршрута тонкий: путь, `validateSearch`, `loader` (предзагрузка Query), `head`/SEO и подключение компонента из `pages`. Разметки и бизнес-логики в нём нет. Серверная логика Start (request middleware, определение магазина по поддомену) — тоже в `app`.
 
 Точки входа Start лежат в `app` и подключены в `vite.config.ts`: `app/router.tsx` (роутер и QueryClient на каждый запрос), `app/client.tsx`, `app/server.ts`; маршруты — `app/routes`, дерево маршрутов `app/routeTree.gen.ts` генерирует Start и хранится в git. Моки API (MSW, только в разработке в режиме `--mode mocks`, T-501) — `app/mocks`. Определение магазина по `Host` (лендинг / витрина / чужой адрес) — `app/lib` (`getTenant`), результат лежит в контексте роутера как `tenant`.
 
 Локализация (Lingui, T-103): `app/i18n` создаёт свой экземпляр `i18n` на каждый запрос, роутер оборачивает приложение в `I18nProvider` (`Wrap` в `app/router.tsx`). Каталог витрины — `app/i18n/locales/{locale}.po`, строки `@catalog/ui` подгружаются из его каталога. Строки пишем макросами `Trans` / `useLingui` в `ui/` и `hooks/`.
 
-> Примечание (2026-11-01, T-103): срезам одного слоя нельзя импортировать друг друга, поэтому виджеты шапки и «О магазине» не знают друг о друге: состояние «шторка открыта» держит страница (`pages/catalog`) и передаёт им пропсами. Общие для виджетов вещи (аватар магазина, «Открыто до…», график, ссылки WhatsApp/2ГИС) лежат в `entities/shop`; общая иконка — `shared/ui/icon`.
+### Устройство админки и суперадминки
+- **Админка** (`apps/admin`) — SPA на Vite + TanStack Router без Start. Точка входа — `app/main.tsx` (сначала моки, потом `RouterProvider`), роутер, QueryClient и Lingui — `app/router.tsx`; дерево `app/routeTree.gen.ts` генерирует плагин `@tanstack/router-plugin` и хранится в git. Рабочие разделы — под макетом `app/routes/_shell.tsx`: проверка сессии в `beforeLoad` (401 → `/login`), мастер, пока `setupCompleted` ложно, загрузчик магазина и счётчиков, оболочка `widgets/app-shell`. Вход, мастер (`setup.tsx`, шаг в адресе `?step=`) и `/impersonate` — вне его. Запросы идут с cookie (`credentials: 'include'`, `shared/api`).
+- **Суперадминка** (`apps/staff`) — так же, но без Lingui, моков и TanStack Form (ADR 0005).
+- **Effector — только в `apps/web`.** В админке и суперадминке серверное состояние — Query, формы — TanStack Form, остальное — состояние React; папок `model/` там нет.
 
-> Примечание (2026-11-01, T-106): корзина — `entities/cart` на Effector, глобальные сторы без `fork`. Это допустимо, потому что на сервере событий корзины нет (их вызывает только браузер), а хранилище `localStorage` читается после гидратации событием `cartMounted` из корневого маршрута — иначе разметка сервера и браузера разошлась бы. Тесты модели идут через `fork()`. Карточка товара — отдельный маршрут `app/routes/$product.tsx` (страница `pages/product`), а не окно поверх каталога: окно на компьютере (S8) — T-109.
+### Как срезы связаны, не импортируя друг друга
+- **Состояние «открыто / выбрано» держит страница** и передаёт виджетам и фичам пропсами: шторка «О магазине» — `pages/catalog`; выбор строк товаров — `pages/products` (на телефоне он меняет её шапку и закрывает меню панелью `PhoneBulkBar`); поиск и фильтры витрины тоже связывает страница, а сам выбор лежит в адресе.
+- **Общая модель — в `entities`.** Корзина — `entities/cart` на Effector, глобальные сторы без `fork`: на сервере событий корзины нет, а `localStorage` читается после гидратации событием `cartMounted` из корневого маршрута. Тесты модели — через `fork()`. Шторка корзины (`widgets/cart-sheet`) рендерится один раз в `app/routes/__root.tsx` и открывается событием `cartOpened(поддомен)`. `features/order-via-whatsapp` зависит от корзины (`cartCleared`) и показывает «Отправлено» через свой стор `$sentOrder`.
+- **Страницы собирает слой `app`.** Окно товара на компьютере (S8) — те же `widgets/product-view` с классами `lg:`; маршрут `app/routes/$product.tsx` рисует под окном каталог: `pages/catalog` не читает маршрут сама, а получает `search` и `onSearchChange` пропсами. Разбор адреса каталога (`validateCatalogSearch`, `toProductParams`) — в `entities/product`.
+- **Телефон и компьютер.** Для логики — `useIsDesktop` из `@catalog/ui` (на сервере всегда «телефон»). Экраны товара в админке выбирают через него раскладку целиком: макеты там разные, а не одни и те же блоки с `lg:`.
+- **Фичи с одинаковым выходом.** `useProductPhotos` (карточка: сразу на сервер, опрос, пока `processing`) и `useNewProductPhotos` (новый товар: `uploadIds()` для `createProduct`) отдают одинаковый `PhotoList`, его рисуют `PhotoStrip` и `PhotoPanel`; страницы товара связывают `features/product-photos` с `features/product-form`.
+- **Кеш Query после сохранения** — функции сущностей: `applyShop` (правит в кеше и магазин, и его поля в `me` — по нему маршруты решают, пройден ли мастер; без перечитывания), `applyProduct`, `applyImport`, `invalidateProducts`.
 
-> Примечание (2026-11-01, T-109): окно товара на компьютере (S8) — не отдельный компонент, а те же `widgets/product-view` с классами `lg:`; страница каталога не читает маршрут сама, а получает `search` и `onSearchChange` пропсами, поэтому маршрут товара (`app/routes/$product.tsx`, он тоже принимает выбор каталога в адресе) рисует её под окном: страницы друг друга не импортируют, собирает их слой `app`. Размер экрана для логики — `useIsDesktop` из `shared/hooks` (на сервере всегда «телефон», компьютерное дорисовывается после гидратации). Разбор адреса каталога (`validateCatalogSearch`, `toProductParams`) лежит в `entities/product`, потому что нужен и каталогу, и карточке.
-
-> Примечание (2026-11-01, T-108): `features/order-via-whatsapp` зависит от `entities/cart` (очищает корзину событием `cartCleared`) и показывает экран «Отправлено» вместо корзины через собственный стор `$sentOrder`; шторка корзины после оформления остаётся открытой (`$open` не сбрасывается при очистке), а закрытие шторки сбрасывает экран. Событие `order_click` отправляется из эффекта фичи.
-
-> Примечание (2026-11-01, T-107): шторка корзины (`widgets/cart-sheet`) открывается и из каталога, и с карточки товара, поэтому рендерится один раз в корне приложения (`app/routes/__root.tsx`), а открывается событием `cartOpened(поддомен)` из `entities/cart`; плашка `widgets/cart-pill` — только на странице каталога. Перепроверка цен и наличия — эффект модели корзины, результат применяется к корзине на момент ответа.
-
-> Примечание (2026-11-01, T-105): в `shared` появился сегмент `hooks` (общие React-хуки без бизнес-контекста, например `useSheetPlacement` — шторка снизу на телефоне и окно по центру на компьютере); импортируется через индекс (`@/shared/hooks`). Поправка (2026-11-02): `useSheetPlacement` удалён при сверке с макетами (T-114), размещение шторки выбирает сам виджет через `useIsDesktop`. Поиск и фильтры — отдельные срезы `features/product-search` и `features/product-filters`, друг о друге не знают: их связывает страница `pages/catalog`, а выбор хранится в адресе.
-
-> Примечание (2026-11-02, T-111–T-113, E2): превью и события — в `shared/api` (`preview.ts`: токен из адреса и перехватчик SDK; `track-event.ts`); адрес сайта и теги страницы — `shared/lib` (`site-origin.ts`, `page-head.ts`, `service-urls.ts`); просмотры — `features/track-view`, правки из админки в превью — `features/shop-draft`; `sitemap.xml` и `robots.txt` — файлы маршрутов в `app/routes`, сборка карты — `app/lib/sitemap.ts`; заголовки страниц собирают загрузчики (`pages/*/api/*-head.ts`). Лендинг — `pages/landing` (секции в `ui/`, логика примера — `lib/demo-order.ts`). Корзина помнит последнюю убранную позицию для «Вернуть» (`$removed`, `itemRestored` в `entities/cart`).
-
-> Примечание (2026-11-02, T-301, с согласия основателя): иконки (`Icon`) и `useIsDesktop` нужны и витрине, и админке, поэтому переехали в `@catalog/ui`; сегмент `shared/hooks` витрины удалён, `shared/ui/icon` — тоже. Упоминания `shared/hooks` и `shared/ui/icon` в примечаниях выше относятся к прошлому устройству.
-
-> Примечание (2026-11-02, T-301): админка (`apps/admin`) — SPA на Vite + TanStack Router без Start. Точка входа — `app/main.tsx` (сначала моки, потом `RouterProvider`), роутер, QueryClient и Lingui — `app/router.tsx`; маршруты файловые — `app/routes` (плагин `@tanstack/router-plugin`), дерево `app/routeTree.gen.ts` генерирует плагин и хранится в git. Рабочие разделы лежат под макетом `app/routes/_shell.tsx` (загрузчик магазина и счётчиков, оболочка `widgets/app-shell`); вход и мастер (T-302, T-303) будут вне его. Моки — `app/mocks` (`demoAdminHandlers` из `@catalog/contract/msw`). Запросы идут с cookie (`credentials: 'include'`, `shared/api`).
-
-> Примечание (2026-11-02, T-305): «Товары» админки — страница `pages/products` (выбор в адресе: `?q=&filter=&category=`, разбор — `pages/products/lib`), виджет `widgets/product-list` (список на телефоне, таблица на компьютере, выбор строк), фичи `features/product-search`, `features/toggle-product-visibility` (переключатель «Витрина» сразу, без ожидания ответа), `features/bulk-edit-products` (полоса массовых действий); сущности `entities/product` (список по курсору, `invalidateProducts`, `ProductThumb`) и `entities/category`. `formatPrice` и `useLoadMore` нужны обоим приложениям и переехали в `@catalog/ui`; `useLoadMore` теперь отдаёт ref-колбэк (маркер может смениться после `useIsDesktop`). Выбор строк держит страница: на телефоне он меняет её шапку («Выбрано N») и закрывает меню панелью действий (`PhoneBulkBar`); само действие и текст сообщения — хук `useBulkProducts` фичи, сообщение показывает страница (`shared/ui/toast`).
-
-> Примечание (2026-11-05, T-306): редактор товара — фича `features/product-form` (форма `useProductForm`, чистые функции в `lib/product-draft.ts`, сохранение `useSaveProduct` / `useCreateProduct`, части формы в `ui/`); экраны `pages/product` (`/products/$productId`) и `pages/new-product` выбирают раскладку телефона или компьютера через `useIsDesktop` — макеты у них разные, а не одни и те же блоки с `lg:`. Свойства магазина — `entities/attribute`, товар в кеш после сохранения — `applyProduct` из `entities/product`.
-
-> Примечание (2026-11-08, T-315): выпадающие списки — `Select` из `@catalog/ui` (не `shared/ui` админки: без бизнес-контекста, пригодится витрине). Порядок таблицы товаров — `widgets/product-list` (`lib/table-sort.ts`, `ui/sort-header`), подписи порядков — `useSortLabels` в `entities/product/hooks`; страница передаёт `onSortChange`. В `shared/hooks` — `useCopied`. `BackBar` принимает `returnBack` (назад по истории, `useCanGoBack`). У пункта меню может быть `deskTo` — свой адрес на компьютере («Магазин» → `/shop/info`).
-
-> Примечание (2026-11-08, T-314): после UX-аудита меню — «Главная / Товары / Магазин» (`widgets/app-shell/constants/nav-items.ts`, у пункта — `match`: какие адреса относятся к разделу). Статистика переехала в `pages/stats` (`/stats`), аккаунт — в `pages/account` (`/account`); «Магазин» — маршрут-обёртка `app/routes/_shell/shop.tsx` с `widgets/shop-settings-layout` и дочерними `shop.index`, `shop.info`, `shop.categories`, `shop.stock`. Токен превью — `entities/shop/api/preview-token.ts` (раньше в `features/storefront-preview`). Шторка с формой внутри другой формы — через `createPortal` в `body` (`widgets/category-field`).
-
-> Примечание (2026-11-08, T-313): «Статистика» — только страница `pages/shop-stats` (с T-314 — `pages/stats`) (действий нет, период — в адресе): график и изменение к прошлому периоду — `lib/stats.ts`, `ui/views-chart`, `ui/top-products`. Заглушка `pages/shop-soon` удалена.
-
-> Примечание (2026-11-08, T-312): «Наличие на витрине» — страница `pages/shop-stock` и фича `features/edit-stock-display` (`useStockSettings`: правка сразу в кеш магазина и `PATCH /shop`, порог — с паузой и сохранением при уходе).
-
-> Примечание (2026-11-08, T-311): «Категории и размеры» — страница `pages/shop-categories` из двух фич: `features/manage-categories` (список с перетаскиванием на dnd-kit — `group`/`type`/`accept` по уровню, шторка категории, удаление) и `features/manage-attributes` (карточки свойств, чипы значений, шторки свойства и значения). Порядок и перенос категорий (группы → тело `PUT /categories/order`) — `entities/category/lib/category-order.ts`, диапазон значений — `entities/attribute/lib/values-range.ts`.
-
-> Примечание (2026-11-05, T-307): фото товара — фича `features/product-photos`: хуки `useProductPhotos` (карточка: сразу на сервер, опрос, пока `processing`) и `useNewProductPhotos` (новый товар: `uploadIds()` для `createProduct`) отдают одинаковый `PhotoList`, его рисуют `PhotoStrip` (телефон) и `PhotoPanel` (компьютер); перетаскивание — `ui/sortable-photos` на dnd-kit. Страницы `pages/product` и `pages/new-product` связывают её с `features/product-form`. Загрузка файла в хранилище (API2) — `uploadFile` из `shared/api`, им же грузится логотип.
-
-> Примечание (2026-11-05, ADR 0003): формы админки — TanStack Form через общую обвязку `shared/ui/app-form` (`useAppForm`, `field.TextField`, `form.SubmitButton`, `form.FormServerError`, `submitForm`, `setServerError` / `setFormError`, `invalidFields`, `useIsDirty`); правила — в ADR 0003. Своих `useState` для значений и ошибок форм не заводим.
+### Где лежит общее для нескольких срезов
+- Витрина: превью и события — `shared/api` (`preview.ts`, `track-event.ts`); адрес сайта и теги страницы — `shared/lib` (`site-origin.ts`, `page-head.ts`, `service-urls.ts`); заголовки собирают загрузчики (`pages/*/api/*-head.ts`); `sitemap.xml` и `robots.txt` — файлы маршрутов, сборка карты — `app/lib/sitemap.ts`.
+- Админка: ошибки API (статус, код, ошибки полей) — `shared/api/api-error.ts`; проверки почты и пароля — `shared/lib/credentials.ts`; тексты ошибок форм — `shared/hooks/use-form-messages.ts`; общие куски форм — `shared/ui`; формы — `useAppForm` из `shared/ui/app-form` ([ADR 0003](adr/0003-forms-tanstack-form.md)), своих `useState` для значений и ошибок форм не заводим.
+- Разделы меню админки — `widgets/app-shell/constants/nav-items.ts`: `match` — какие адреса относятся к разделу, `deskTo` — свой адрес на компьютере. Вложенный экран (на телефоне без шапки и меню) помечается в маршруте `staticData: { subScreen: true }` (тип — `app/router.tsx`).
+- Картинки, нужные одному срезу, — в его сегменте `assets/`, импортируются как модули (`widgets/setup-preview/assets`).
 
 ## 2. Структура среза (feature / widget / entity / page)
 
@@ -121,7 +104,7 @@ ui/
     └── index.ts                    # реэкспорт submit-order.tsx
 ```
 
-Вложенность рекурсивна: у декомпозированной части своя папка с тем же устройством. В `shared/ui` каждый компонент — в своей папке (`shared/ui/chip/chip.tsx` + `index.ts`).
+Вложенность рекурсивна: у декомпозированной части своя папка с тем же устройством. В `shared/ui` каждый компонент — в своей папке (`shared/ui/toast/toast.tsx` + `index.ts`).
 
 ## 5. Импорты внутри одного среза
 
@@ -134,7 +117,7 @@ ui/
 ## 6. Алиас
 
 - Алиас один: `@/*` → `src/*` (`@/shared/lib`, `@/features/add-to-cart`). Относительные пути только внутри одной папки (`./order-form`).
-- `shared/types`, `shared/constants` импортируются по файлу (`@/shared/constants/breakpoints`), остальные сегменты `shared` — через индекс (`@/shared/api`, `@/shared/lib`, `@/shared/ui`).
+- `shared/types`, `shared/constants` импортируются по файлу (`@/shared/constants/service`), остальные сегменты `shared` — через индекс (`@/shared/api`, `@/shared/lib`, `@/shared/ui`).
 - Пакеты монорепо — по имени: `@catalog/ui`, `@catalog/contract`.
 
 ## 7. Состояние и данные (как FSD сочетается со стеком)
@@ -144,29 +127,35 @@ ui/
 - **Фильтры, категории, сортировка** — search params роутера, не Effector (ADR 0001, FR-V4). В срезе `product-filters` лежат разбор и сборка параметров (`lib/`) и UI.
 - **SSR:** глобальных сторов на сервере нет — либо только клиент, либо `fork`-scope на запрос (ADR 0001).
 
-## 8. Разметка слоёв витрины (по состоянию на T-110)
+## 8. Какие срезы есть (сверено с кодом 2026-12-29)
 
-Ориентир, не жёсткая схема; новые срезы добавляем по ходу работы и обновляем таблицу.
+Ориентир, не жёсткая схема; новые срезы добавляем по ходу работы и обновляем таблицу. Что делают экраны и почему — [storefront.md](../04-design/storefront.md) и [admin.md](../04-design/admin.md).
+
+### Витрина и лендинг (`apps/web`)
 
 | Слой | Срезы |
 |---|---|
-| `entities` | `shop` (магазин, «открыто до…», график, ссылки WhatsApp/2ГИС), `category` (дерево, путь до категории), `product` (плитка в сетке, цена, выбор варианта, адрес товара, разбор адреса каталога), `cart` (позиции, хранение на устройстве, перепроверка) |
-| `features` | `product-search`, `product-filters`, `catalog-sort`, `add-to-cart`, `order-via-whatsapp`, `ask-in-whatsapp` (ссылка на чат с готовым текстом, S9) |
+| `entities` | `shop` (магазин, «открыто до…», график, ссылки WhatsApp/2ГИС, демо-магазин — `isDemoStorefront`), `category` (дерево, путь до категории), `product` (плитка в сетке, цена, выбор варианта, адрес товара, разбор адреса каталога), `cart` (позиции, хранение на устройстве, перепроверка, «Вернуть») |
+| `features` | `product-search`, `product-filters`, `catalog-sort`, `add-to-cart`, `order-via-whatsapp` (и заявка в демо — `DemoOrder`), `ask-in-whatsapp` (ссылка на чат с готовым текстом, S9), `track-view` (просмотры, раз в сутки), `shop-draft` (правки из админки в превью) |
 | `widgets` | `shop-header`, `about-shop-sheet`, `category-bar`, `catalog-grid`, `product-view`, `cart-pill`, `cart-sheet` |
 | `pages` | `catalog`, `product`, `landing`, `not-found`, `error`, `shop-unavailable` |
 
-### Админка (по состоянию на T-315)
+### Админка (`apps/admin`)
 
 | Слой | Срезы |
 |---|---|
-| `entities` | `session` (текущий аккаунт, `meQueryOptions`, `startSession` — кеш после входа), `shop` (запрос магазина, аватар, статус витрины, адрес витрины; `StorefrontLink` — ссылка на витрину, до публикации с токеном превью; `publishBlockers`, `whatsappShareUrl`), `product` (счётчики товаров), `attribute` (свойства со значениями — размеры в редакторе, диапазон значений), `category` (дерево, плоский список, порядок и перенос — `lib/category-order.ts`), `import` |
-| `features` | `copy-link` (скопировать ссылку с галочкой), `register`, `login`, `forgot-password`, `reset-password`, `change-password` (формы входа и пароля), `resend-verification` (повторное письмо: кнопка и ссылка), `setup-name`, `setup-address`, `setup-whatsapp`, `setup-logo` (шаги мастера), `publish-shop` («Опубликовать витрину» со всеми причинами, если нельзя; шторка «Витрина опубликована»; «Снять»), `product-form` (редактор товара: черновик, проверка, сохранение, поля, таблицы размеров), `product-photos`, `edit-shop-info` («О магазине»), `manage-categories`, `manage-attributes` (категории и свойства, T-311), `edit-stock-display` (наличие на витрине, T-312) и др. — подробности в примечаниях выше |
-| `widgets` | `app-shell` (меню снизу / слева — адреса и выделение разделов в `hooks/use-nav-sections.ts`, шапка телефона, «Ваша витрина»), `auth-layout` (экраны без меню: форма слева, сиреневая колонка справа на компьютере), `setup-layout` (экран мастера: шаги, кнопки), `setup-preview` (живое превью витрины в мастере), `shop-settings-layout` (раздел «Магазин»: подменю настроек слева на компьютере, T-314), `category-field` (выбор категории в товаре с «+ Новая категория…» и «Настроить категории…», T-314) |
-| `pages` | `home` (главная: до публикации чек-лист — `lib/checklist.ts`, после — сводка и «Нужно сделать» — `lib/todos.ts`), `account` (аккаунт, T-314), `stats` (статистика главной, T-314), `setup`, `register`, `login`, `forgot-password`, `reset-password`, `verify-email`, `products`, `import`, `import-history`, `shop` (раздел «Магазин»), `shop-info`, `shop-categories`, `shop-stock` (T-310–T-312), `not-found`, `error`, `product` (карточка товара), `new-product`, `quick-photos` (быстрый режим «Добавить фото», T-308: очередь — `api/`, экран — `ui/`, сама доска фото — `QuickBoard` из `features/product-photos`) |
+| `entities` | `session` (текущий аккаунт, `startSession` — кеш после входа), `shop` (магазин, аватар, статус, адрес витрины, `StorefrontLink`, токен превью, `publishBlockers`, график), `product` (списки, счётчики, миниатюра, подписи порядков), `attribute` (свойства, диапазон значений), `category` (дерево, порядок и перенос), `import` (импорт, итог, статусы) |
+| `features` | вход: `register`, `login`, `logout`, `forgot-password`, `reset-password`, `change-password`, `resend-verification`; мастер: `setup-name`, `setup-address`, `setup-whatsapp`, `setup-logo`; витрина: `publish-shop`, `copy-link`, `storefront-preview`, `edit-shop-info`, `edit-stock-display`; товары: `product-search`, `product-form`, `product-photos`, `bulk-edit-products`, `toggle-product-visibility`, `import-wizard`; каталог: `manage-categories`, `manage-attributes` |
+| `widgets` | `app-shell` (меню, шапка, «Ваша витрина», плашка входа «от имени»), `auth-layout` (экраны без меню), `setup-layout` (экран мастера), `setup-preview` (живое превью в мастере), `shop-settings-layout` (подменю «Магазина» на компьютере), `product-list` (список на телефоне, таблица на компьютере, выбор строк), `category-field` (выбор категории в товаре) |
+| `pages` | `home`, `stats`, `account`; `products`, `product`, `new-product`, `quick-photos`, `import`, `import-history`; `shop`, `shop-info`, `shop-categories`, `shop-stock`; `setup`, `register`, `login`, `forgot-password`, `reset-password`, `verify-email`, `impersonate`; `not-found`, `error` |
 
-> Примечание (2026-11-02, T-302): разбор ошибок API (статус, код, ошибки полей, `isUnauthorized`) — `shared/api/api-error.ts`; рабочее название сервиса — `shared/constants/service.ts`. Проверка сессии — `beforeLoad` макета `app/routes/_shell.tsx` (401 → `/login`). Общие куски форм — `shared/ui` (`FormNote`, `FormFooter`, `FormError`, `PasswordNote`, `SendAgain`, `ButtonLink`, `BackBar`), проверки почты и пароля — `shared/lib/credentials.ts`, тексты ошибок форм — `shared/hooks/use-form-messages.ts`. Вложенный экран раздела (на телефоне без шапки и меню) помечается в маршруте `staticData: { subScreen: true }` (тип — `app/router.tsx`), его читает `widgets/app-shell`.
+### Суперадминка (`apps/staff`)
 
-> Примечание (2026-11-02, T-303): картинки, нужные одному срезу, лежат в его сегменте `assets/` и импортируются как модули (`widgets/setup-preview/assets` — фото-пример для превью, 240 px). Магазин в кеш после сохранения — `applyShop` из `entities/shop` (перечитывает и `me`, даже без подписчиков: по нему маршруты решают, пройден ли мастер). Мастер — `app/routes/setup.tsx`, шаг в адресе (`?step=`); `_shell` ведёт в мастер, пока `setupCompleted` ложно.
+| Слой | Срезы |
+|---|---|
+| `entities` | `staff` (кто вошёл), `shop` (список магазинов, статус) |
+| `features` | `staff-login`, `shop-actions` (заблокировать, разблокировать, войти «от имени») |
+| `pages` | `login`, `shops`, `error` |
 
 ## 9. Проверка правил
 

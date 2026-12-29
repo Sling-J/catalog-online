@@ -7,7 +7,7 @@
 1. [status.md](status.md) — где проект сейчас и что дальше. Что уже сделано — [changelog.md](changelog.md).
 2. [00-vision/idea.md](00-vision/idea.md) — что за продукт и зачем; риски — [00-vision/idea-evaluation.md](00-vision/idea-evaluation.md).
 3. [06-process/workflow.md](06-process/workflow.md) — как мы работаем, стадии.
-4. [open-questions.md](open-questions.md) — что ещё не решено; [ideas.md](ideas.md) — идеи по интерфейсу, которых нет в макетах (сначала макет, потом код).
+4. [open-questions.md](open-questions.md) — что ещё не решено; [ideas.md](ideas.md) — идеи по интерфейсу, которых ещё нет в продукте.
 5. [glossary.md](glossary.md) — термины.
 6. Корень репозитория: [PRODUCT.md](../PRODUCT.md) (контекст продукта для дизайна), [DESIGN.md](../DESIGN.md) (дизайн-система), [README.md](../README.md) (устройство кода и команды), [CLAUDE.md](../CLAUDE.md) (правила для агента).
 
