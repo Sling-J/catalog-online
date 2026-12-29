@@ -49,3 +49,9 @@ tools/e2e/.mail/
 # Сборка админки для e2e (tools/e2e/scripts/start-fronts.ts)
 apps/admin/dist-e2e/
 apps/staff/dist-e2e/
+
+# Рекламный ролик (/brag): видео, обложка и рабочие файлы
+brag-output/
+
+# Копии базы при проверке backup.sh у себя (T-604): внутри данные
+infra/prod/backups/

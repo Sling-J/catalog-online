@@ -1,0 +1,9 @@
+# Расписание на сервере (T-604, T-605): sudo cp crontab /etc/cron.d/catalog. Время — UTC (Алматы +5): часовой пояс
+# сервера должен быть UTC, cron в Ubuntu другой пояс в этом файле не понимает.
+# Журнал — journalctl -t catalog
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+* * * * *  root  flock -n /run/catalog-heal.lock /opt/catalog/heal.sh 2>&1 | logger -t catalog
+# 03:30 по Алматы — после ночных уборок (02:00 и 02:30)
+30 22 * * *  root  /opt/catalog/backup.sh 2>&1 | logger -t catalog
+# воскресенье, 05:00 по Алматы: последняя копия действительно разворачивается
+0 0 * * 0  root  /opt/catalog/restore.sh check 2>&1 | logger -t catalog

@@ -1,0 +1,150 @@
+# Продакшен на одном сервере (T-602, ADR 0006, docs/02-architecture/deploy.md).
+# Образы собирает GitHub Actions (.github/workflows/images.yml) в ghcr.io; на сервере — только этот файл, .env и deploy.sh.
+# Наружу открыт только Caddy (80, 443); api, web, worker и postgres — во внутренней сети Docker.
+name: catalog
+
+# Каждая служба получает только свои переменные, а не весь .env: взломают web — ключей базы и копий там нет.
+# Пустое значение (`SMTP_URL:`) — взять из .env; там не задана — в контейнере её нет.
+x-app: &app # не unless-stopped: если сервер перезагрузится, пока heal.sh перезапускает службу, она осталась бы лежать
+  restart: always
+  # tini первым процессом: передаёт сигнал остановки, иначе контейнер без своего обработчика ждёт 10 с до SIGKILL
+  init: true
+  logging: &logging
+    # журнал сервера: переживает пересоздание контейнера при выкладке, срок и объём — journald.conf (T-605).
+    # json-file — для проверки у себя: в Docker Desktop журнала системы нет
+    driver: ${LOG_DRIVER:-journald}
+    options: { tag: '{{.Name}}' }
+
+# Новая переменная API — и сюда: иначе в контейнер не попадёт (проверяет config.test.ts)
+x-api-env: &api-env
+  NODE_ENV: production
+  # прокси перед API — Caddy и SSR витрины во внутренней сети (api.md, «Ограничение частоты»)
+  TRUST_PROXY: loopback, uniquelocal
+  API_PORT:
+  LOG_LEVEL:
+  UV_THREADPOOL_SIZE:
+  DATABASE_URL:
+  DATABASE_POOL_MAX:
+  CORS_ORIGINS:
+  ADMIN_URL:
+  APP_SECRET:
+  SMTP_URL:
+  MAIL_FROM:
+  SENTRY_DSN:
+  S3_ENDPOINT:
+  S3_REGION:
+  S3_ACCESS_KEY:
+  S3_SECRET_KEY:
+  S3_PUBLIC_BUCKET:
+  S3_PRIVATE_BUCKET:
+  S3_PUBLIC_URL:
+
+services:
+  caddy:
+    <<: *app
+    image: ${IMAGE_PREFIX}-caddy:${IMAGE_TAG:-latest}
+    environment:
+      DOMAIN:
+      ACME_EMAIL:
+      CADDY_TLS:
+      CLOUDFLARE_API_TOKEN:
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web, api]
+    mem_limit: 256m
+
+  web:
+    <<: *app
+    image: ${IMAGE_PREFIX}-web:${IMAGE_TAG:-latest}
+    environment:
+      # SSR ходит в API по внутренней сети, мимо Caddy (так доходит IP покупателя, api.md)
+      API_INTERNAL_URL: http://api:3001
+    depends_on:
+      api: { condition: service_healthy }
+    mem_limit: 512m
+
+  api:
+    <<: *app
+    image: ${IMAGE_PREFIX}-api:${IMAGE_TAG:-latest}
+    environment: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 768m
+
+  # Фоновые задачи (T-607): фото, импорт, письма, уборка. Тот же образ, своя команда и свой лимит памяти:
+  # сжатие фото и разбор импорта не отбирают память у API
+  worker:
+    <<: *app
+    image: ${IMAGE_PREFIX}-api:${IMAGE_TAG:-latest}
+    command: ['node', 'dist/worker.js']
+    environment: *api-env
+    # HTTP у процесса нет: раз в минуту он ставит отметку задачей через саму очередь (core/health/worker-alive)
+    healthcheck:
+      test: ['CMD', 'node', 'dist/core/health/worker-alive.run.js']
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    # начатым задачам дают 10 с (PgBossJobs) — с запасом
+    stop_grace_period: 30s
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 1536m
+
+  postgres:
+    image: postgres:18-alpine
+    restart: always
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-catalog}
+      POSTGRES_USER: ${POSTGRES_USER:-catalog}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-catalog} -d ${POSTGRES_DB:-catalog}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      # после сбоя питания база доигрывает журнал и на проверки отвечает «нет»: без этого heal.sh перезапускал бы её
+      # посреди восстановления. Первая удачная проверка заканчивает этот срок досрочно
+      start_period: 10m
+    # успеть записать всё на диск: по умолчанию Docker ждёт 10 с и убивает
+    stop_grace_period: 60s
+    shm_size: 256m
+    mem_limit: 2g
+
+  # Не служба, а инструмент для backup.sh и restore.sh (`docker compose run`): файлы между хранилищами.
+  # src — рабочее хранилище, dst — хранилище копий
+  rclone:
+    image: rclone/rclone:1.76.1
+    profiles: [tools]
+    environment:
+      # без файла настроек: всё из переменных
+      RCLONE_CONFIG: ''
+      RCLONE_CONFIG_SRC_TYPE: s3
+      RCLONE_CONFIG_SRC_PROVIDER: Other
+      RCLONE_CONFIG_SRC_ENDPOINT: ${S3_ENDPOINT:-}
+      RCLONE_CONFIG_SRC_REGION: ${S3_REGION:-}
+      RCLONE_CONFIG_SRC_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-}
+      RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-}
+      RCLONE_CONFIG_SRC_NO_CHECK_BUCKET: 'true'
+      RCLONE_CONFIG_DST_TYPE: s3
+      RCLONE_CONFIG_DST_PROVIDER: Other
+      RCLONE_CONFIG_DST_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      RCLONE_CONFIG_DST_REGION: ${BACKUP_S3_REGION:-}
+      RCLONE_CONFIG_DST_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-}
+      RCLONE_CONFIG_DST_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      RCLONE_CONFIG_DST_NO_CHECK_BUCKET: 'true'
+    volumes:
+      - ./backups:/backups
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pgdata:

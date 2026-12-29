@@ -1,0 +1,79 @@
+# Caddy в продакшене (T-602, docs/02-architecture/deploy.md): HTTPS и маршруты.
+#   <домен>, <магазин>.<домен> → web (витрина и лендинг, SSR)
+#   app.<домен>                 → статика админки
+#   staff.<домен>               → статика суперадминки (ADR 0005)
+#   /v1/* на любом из адресов   → api: браузер ходит в API на свой адрес, без CORS (решение 2026-11-16)
+# Сертификаты: один на <домен> и один wildcard на *.<домен> — через DNS Cloudflare (CADDY_TLS в .env).
+# X-Forwarded-For от браузера Caddy не берёт (trusted_proxies не включаем, пока перед ним нет CDN), сам пишет адрес
+# покупателя — API верит только своим прокси (TRUST_PROXY, api.md, «Ограничение частоты»).
+
+{
+	email {$ACME_EMAIL}
+	{$CADDY_TLS}
+}
+
+# Сервис перезапускается (выкладка, зависание) — запрос ждёт его до 30 с, а не получает 502
+(wait) {
+	lb_try_duration 30s
+	lb_try_interval 500ms
+}
+
+(api) {
+	handle /v1/* {
+		reverse_proxy api:3001 {
+			import wait
+		}
+	}
+}
+
+# Статика SPA: файлы сборки с хешем — навсегда, остальное — index.html (маршруты на клиенте).
+# Файла сборки нет (открыта старая вкладка, вышла новая версия) — 404: index.html вместо него лёг бы в кеш на год
+(spa) {
+	root * {args[0]}
+	handle /assets/* {
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	import api
+	# Для внешней проверки (T-605): API жив и видит базу. Без ожидания — проверка должна видеть сбой сразу
+	handle /health {
+		reverse_proxy api:3001
+	}
+	handle {
+		reverse_proxy web:3000 {
+			import wait
+		}
+	}
+}
+
+*.{$DOMAIN} {
+	encode zstd gzip
+	import api
+
+	@admin host app.{$DOMAIN}
+	handle @admin {
+		import spa /srv/admin
+	}
+
+	@staff host staff.{$DOMAIN}
+	handle @staff {
+		header X-Robots-Tag "noindex, nofollow"
+		import spa /srv/staff
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			import wait
+		}
+	}
+}

@@ -1,0 +1,88 @@
+# Продакшен-образы (T-602, решение основателя 2026-11-16: собирает CI, сервер только скачивает).
+# Собирает api, web и caddy из Dockerfile и кладёт в ghcr.io/<владелец>/catalog-online-<цель>:<sha>; собрались все три —
+# :latest переставляется на них последним шагом, чтобы под ним не оказались части разных коммитов.
+# Адреса фронтов вшиваются при сборке — из переменных репозитория (Settings → Variables): ROOT_DOMAIN, DEMO_SHOP.
+# Пока ROOT_DOMAIN не задан (домена нет), сборка на push пропускается; вручную — Actions → Images → Run workflow.
+name: Images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: images
+  # не прерывать: оборванная посередине перестановка latest смешала бы версии
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.ROOT_DOMAIN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # имя образа в ghcr — только строчными буквами
+      - id: image
+        run: echo "prefix=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      # Три цели из одного Dockerfile подряд: общий этап сборки монорепо берётся из кеша после первой
+      - name: api
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: api
+          push: true
+          build-args: |
+            APP_VERSION=${{ github.sha }}
+            VITE_ROOT_DOMAIN=${{ vars.ROOT_DOMAIN }}
+            VITE_DEMO_SHOP=${{ vars.DEMO_SHOP }}
+          tags: ${{ steps.image.outputs.prefix }}-api:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: web
+          push: true
+          build-args: |
+            VITE_ROOT_DOMAIN=${{ vars.ROOT_DOMAIN }}
+            VITE_DEMO_SHOP=${{ vars.DEMO_SHOP }}
+          tags: ${{ steps.image.outputs.prefix }}-web:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: caddy
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: caddy
+          push: true
+          build-args: |
+            VITE_ROOT_DOMAIN=${{ vars.ROOT_DOMAIN }}
+            VITE_DEMO_SHOP=${{ vars.DEMO_SHOP }}
+          tags: ${{ steps.image.outputs.prefix }}-caddy:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: latest
+        env:
+          PREFIX: ${{ steps.image.outputs.prefix }}
+        run: |
+          for target in api web caddy; do
+            docker buildx imagetools create -t "$PREFIX-$target:latest" "$PREFIX-$target:$GITHUB_SHA"
+          done

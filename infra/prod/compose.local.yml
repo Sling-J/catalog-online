@@ -1,0 +1,9 @@
+# Проверка продакшен-сборки на своём компьютере (T-602, docs/02-architecture/deploy.md):
+#   docker build --target api|web|caddy -t catalog-local-<цель> --build-arg VITE_ROOT_DOMAIN=localhost .
+#   docker compose -f infra/prod/compose.yml -f infra/prod/compose.local.yml --env-file infra/prod/local.env up -d
+# Сертификаты — свои у Caddy (local_certs), порты 8080/8443, хранилище — SeaweedFS из docker-compose.yml разработки.
+services:
+  caddy:
+    ports: !override
+      - '8080:80'
+      - '8443:443'
