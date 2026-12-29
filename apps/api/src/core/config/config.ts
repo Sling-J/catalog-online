@@ -12,8 +12,8 @@ const csv = z.string().transform((value) =>
 const PROXY = /^(loopback|linklocal|uniquelocal|[\d.]+(\/\d{1,2})?|[\da-f:]+(\/\d{1,3})?)$/i;
 
 /**
- * Переменные окружения API (backend-structure.md, раздел 10). Каждая новая — сюда,
- * в `.env.example` и в README.
+ * Переменные окружения API (backend-structure.md, раздел 10). Каждая новая — сюда, в `.env.example`,
+ * а для продакшена — в `infra/prod/.env.example` и `compose.yml` (служба получает только перечисленные).
  */
 const envSchema = z
   .object({
@@ -49,6 +49,10 @@ const envSchema = z
     MAIL_OUTBOX_DIR: z.string().min(1).optional(),
     /** `off` — без ограничений частоты: e2e регистрируют и входят чаще лимитов; в продакшене запрещено (T-502). */
     RATE_LIMITS: z.enum(['on', 'off']).default('on'),
+    /** Журнал ошибок (T-605): адрес проекта Sentry; пусто — ошибки только в логе. */
+    SENTRY_DSN: z.url({ protocol: /^https?$/ }).optional(),
+    /** Сборка (sha коммита) — в образе её ставит Dockerfile; по ней в журнале видно, какая выкладка сломала. */
+    APP_VERSION: z.string().min(1).optional(),
     /** Секрет для подписи токенов (превью витрины); не короче 32 символов, в продакшене — свой. */
     APP_SECRET: z.string().min(32),
     /** S3-совместимое хранилище (в разработке — SeaweedFS из docker-compose.yml). */
@@ -70,6 +74,8 @@ const envSchema = z
     if (env.RATE_LIMITS === 'off')
       ctx.addIssue({ code: 'custom', path: ['RATE_LIMITS'], message: 'в продакшене ограничения частоты обязательны' });
   });
+
+export const ENV_KEYS = Object.keys(envSchema.shape);
 
 /**
  * Роль процесса в очереди (T-607, scaling.md SC1): API (`main.ts`) задачи только ставит, процесс задач
@@ -93,6 +99,8 @@ export type Config = {
   mailFrom: string;
   mailOutboxDir: string | undefined;
   rateLimits: boolean;
+  sentryDsn: string | undefined;
+  version: string | undefined;
   appSecret: string;
   s3: {
     endpoint: string;
@@ -128,6 +136,8 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     mailFrom: e.MAIL_FROM,
     mailOutboxDir: e.MAIL_OUTBOX_DIR,
     rateLimits: e.RATE_LIMITS === 'on',
+    sentryDsn: e.SENTRY_DSN,
+    version: e.APP_VERSION,
     appSecret: e.APP_SECRET,
     s3: {
       endpoint: e.S3_ENDPOINT,

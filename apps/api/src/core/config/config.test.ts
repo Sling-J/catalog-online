@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
-import { parseConfig } from './config.js';
+import { ENV_KEYS, parseConfig } from './config.js';
 
 const base = {
   DATABASE_URL: 'postgres://catalog:catalog@localhost:5432/catalog',
@@ -33,6 +35,8 @@ describe('parseConfig', () => {
       mailFrom: 'Каталог <no-reply@localhost>',
       mailOutboxDir: undefined,
       rateLimits: true,
+      sentryDsn: undefined,
+      version: undefined,
       appSecret: 'x'.repeat(32),
       s3: {
         endpoint: 'http://localhost:8333',
@@ -69,5 +73,15 @@ describe('parseConfig', () => {
   it('нет обязательных переменных — понятная ошибка со списком', () => {
     expect(() => parseConfig({})).toThrow(/DATABASE_URL[\s\S]*CORS_ORIGINS[\s\S]*ADMIN_URL[\s\S]*APP_SECRET/);
     expect(() => parseConfig({ ...base, DATABASE_URL: 'mysql://x' })).toThrow(/DATABASE_URL/);
+  });
+});
+
+describe('infra/prod/compose.yml', () => {
+  it('отдаёт API каждую переменную конфига: не перечисленная в контейнер не попадёт', () => {
+    const compose = readFileSync(new URL('../../../../../infra/prod/compose.yml', import.meta.url), 'utf8');
+    const listed = new Set([...compose.matchAll(/^ {2}([A-Z][A-Z0-9_]+):/gm)].map((match) => match[1]));
+    // версию ставит образ, остальное в продакшене запрещено или не нужно (ADR 0007)
+    const skipped = ['APP_VERSION', 'MAIL_OUTBOX_DIR', 'RATE_LIMITS', 'COOKIE_DOMAIN'];
+    expect(ENV_KEYS.filter((key) => !listed.has(key) && !skipped.includes(key))).toEqual([]);
   });
 });

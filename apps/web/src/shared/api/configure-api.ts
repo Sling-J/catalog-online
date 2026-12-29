@@ -1,9 +1,8 @@
 import { client } from '@catalog/contract';
 
+import { getApiBaseUrl } from './api-base-url';
 import { getForwardedFor } from './forwarded-for';
 import { getPreviewToken, PREVIEW_PARAM } from './preview';
-
-const DEV_API_URL = 'http://localhost:3001';
 
 /** Чтение — без заголовков сверх обычных: тогда браузер не шлёт перед каждым запросом к API на другом адресе `OPTIONS`. */
 const READ_METHODS = new Set(['GET', 'HEAD']);
@@ -11,8 +10,9 @@ const READ_METHODS = new Set(['GET', 'HEAD']);
 let configured = false;
 
 /**
- * Адрес API: VITE_API_URL; в разработке без него — API на http://localhost:3001 (и для SSR, и из браузера: CORS
- * API пускает `*.localhost:3000`). Моки MSW (`--mode mocks`) перехватывают запросы по любому адресу.
+ * Адрес API — `api-base-url.ts`: в разработке http://localhost:3001 (CORS API пускает `*.localhost:3000`), в продакшене
+ * браузер ходит на `/v1` своего адреса, SSR — во внутреннюю сеть. Моки MSW (`--mode mocks`) перехватывают запросы по
+ * любому адресу.
  * В превью токен из адреса страницы уходит во все запросы витрины — так API отдаёт неопубликованный магазин.
  * Клиент SDK один на процесс, поэтому настраиваем его один раз, а токен берём на каждый запрос.
  * `X-Requested-With` API требует у изменяющих запросов (корзина, события) — защита от CSRF (api.md, «Вход»). Ставим
@@ -22,7 +22,7 @@ let configured = false;
 export function configureApi(): void {
   if (configured) return;
   configured = true;
-  const baseUrl = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? DEV_API_URL : undefined);
+  const baseUrl = getApiBaseUrl();
   if (baseUrl) client.setConfig({ baseUrl });
   client.interceptors.request.use(async (request) => {
     if (!READ_METHODS.has(request.method)) request.headers.set('X-Requested-With', 'XMLHttpRequest');

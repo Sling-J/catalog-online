@@ -1,8 +1,9 @@
 import { STATUS_CODES } from 'node:http';
 
 import { Catch, HttpException, Logger, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
+import { ErrorLog } from '../error-log/index.js';
 import { AppError, type FieldError, type ProblemCode } from './app-error.js';
 
 type Problem = {
@@ -57,17 +58,29 @@ export function toProblem(error: unknown): Problem {
 
 /**
  * Любое исключение → `application/problem+json` (RFC 9457, API4). Неожиданное → 500 `internal_error`
- * без деталей наружу, полный текст — в лог.
+ * без деталей наружу, полный текст — в лог и в журнал ошибок (T-605).
  */
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
   private readonly logger = new Logger('ProblemFilter');
 
+  constructor(private readonly errorLog: ErrorLog) {}
+
   catch(error: unknown, host: ArgumentsHost): void {
     const problem = toProblem(error);
-    if (problem.status >= 500) this.logger.error(error);
+    const http = host.switchToHttp();
+    const res = http.getResponse<Response>();
+    if (problem.status >= 500) {
+      this.logger.error(error);
+      const req = http.getRequest<Request>();
+      this.errorLog.report(error, {
+        method: req.method,
+        // шаблон (`/v1/products/:productId`), не адрес: в адресе бывают токены
+        route: (req.route as { path?: string } | undefined)?.path,
+        requestId: res.getHeader('x-request-id')?.toString(),
+      });
+    }
 
-    const res = host.switchToHttp().getResponse<Response>();
     if (res.headersSent) return;
     res.status(problem.status).type('application/problem+json').send(JSON.stringify(problem));
   }

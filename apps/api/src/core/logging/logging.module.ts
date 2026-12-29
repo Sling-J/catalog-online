@@ -4,12 +4,13 @@ import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 
 import { AppConfig } from '../config/index.js';
+import { logRequest } from './log-request.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 
 /**
  * Логи в JSON (pino) с id запроса: берём `X-Request-Id` от прокси или создаём свой и возвращаем в ответе.
- * В разработке — читаемый вывод pino-pretty. Cookie и заголовки входа в лог не попадают.
+ * В разработке — читаемый вывод pino-pretty. Cookie, заголовки входа и токены в лог не попадают.
  */
 @Module({
   imports: [
@@ -27,6 +28,7 @@ const REQUEST_ID_HEADER = 'x-request-id';
             res.setHeader(REQUEST_ID_HEADER, id);
             return id;
           },
+          serializers: { req: logRequest },
           redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
           autoLogging: { ignore: (req) => req.url === '/health' },
         },

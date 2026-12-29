@@ -5,8 +5,10 @@ import { RequestedWithGuard, SessionModule } from './auth/index.js';
 import { ConfigModule, type Config } from './config/index.js';
 import { RequestContextModule } from './context/index.js';
 import { DbModule } from './db/index.js';
+import { ErrorLogModule } from './error-log/index.js';
 import { ProblemFilter } from './errors/index.js';
 import { HealthController } from './health/health.controller.js';
+import { WorkerAliveWorker } from './health/worker-alive.worker.js';
 import { ImagesModule } from './images/index.js';
 import { JobsModule } from './jobs/index.js';
 import { LoggingModule } from './logging/index.js';
@@ -24,6 +26,7 @@ export class CoreModule {
       imports: [
         ConfigModule.forRoot(config),
         LoggingModule,
+        ErrorLogModule,
         RequestContextModule,
         DbModule,
         RateLimitModule,
@@ -35,6 +38,7 @@ export class CoreModule {
       ],
       controllers: [HealthController],
       providers: [
+        WorkerAliveWorker,
         { provide: APP_FILTER, useClass: ProblemFilter },
         { provide: APP_PIPE, useClass: ValidationPipe },
         // Порядок важен: сначала ограничение частоты, потом заголовок CSRF

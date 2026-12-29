@@ -4,7 +4,7 @@ import { validateCatalogSearch } from '@/entities/product';
 import { useTrackView } from '@/features/track-view';
 import { CatalogPage, loadCatalog } from '@/pages/catalog';
 import { LandingPage, landingHead } from '@/pages/landing';
-import { getSiteOrigin, NOINDEX_HEAD, serviceUrls } from '@/shared/lib';
+import { getSiteOrigin, logServerError, NOINDEX_HEAD, serviceUrls } from '@/shared/lib';
 
 export const Route = createFileRoute('/')({
   validateSearch: validateCatalogSearch,
@@ -17,6 +17,7 @@ export const Route = createFileRoute('/')({
   },
   // нет данных — загрузчик не дошёл до конца (магазина нет, каталог скрыт): такие страницы не индексируем
   head: ({ loaderData }) => loaderData?.head ?? NOINDEX_HEAD,
+  onError: logServerError,
   component: Home,
 });
 

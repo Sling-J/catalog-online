@@ -19,7 +19,7 @@ import { ErrorPage } from '@/pages/error';
 import { NotFoundPage } from '@/pages/not-found';
 import { ShopUnavailablePage } from '@/pages/shop-unavailable';
 import { isNotFoundData, isPreviewMode, PREVIEW_PARAM } from '@/shared/api';
-import { markAppMounted } from '@/shared/lib';
+import { logServerError, markAppMounted } from '@/shared/lib';
 import { CartSheet } from '@/widgets/cart-sheet';
 
 import { getTenant } from '../lib';
@@ -57,6 +57,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; i18n
     if (tenant.kind === 'unknown') throw notFound();
     return { tenant };
   },
+  onError: logServerError,
   component: Root,
   notFoundComponent: RootNotFound,
   errorComponent: RootError,

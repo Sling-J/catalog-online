@@ -4,6 +4,7 @@ import { fromDrizzle, PgBoss } from 'pg-boss';
 
 import { AppConfig } from '../config/index.js';
 import type { DbOrTx } from '../db/index.js';
+import { ErrorLog } from '../error-log/index.js';
 import { Jobs, type JobDefinition, type JobRegistration } from './jobs.js';
 
 /** Таблицы pg-boss — в своей схеме той же базы; создаёт и обновляет их сам pg-boss, не наши миграции. */
@@ -20,7 +21,10 @@ export class PgBossJobs extends Jobs implements OnApplicationBootstrap, OnApplic
   private readonly logger = new Logger('Jobs');
   private boss: PgBoss | null = null;
 
-  constructor(private readonly config: AppConfig) {
+  constructor(
+    private readonly config: AppConfig,
+    private readonly errorLog: ErrorLog,
+  ) {
     super();
   }
 
@@ -35,7 +39,10 @@ export class PgBossJobs extends Jobs implements OnApplicationBootstrap, OnApplic
       schedule: working,
       supervise: working,
     });
-    boss.on('error', (error) => this.logger.error(error));
+    boss.on('error', (error) => {
+      this.logger.error(error);
+      this.errorLog.report(error, { job: 'pg-boss' });
+    });
     await boss.start();
     for (const registration of this.handlers.values()) {
       await this.ensureQueue(boss, registration.job);
@@ -70,6 +77,8 @@ export class PgBossJobs extends Jobs implements OnApplicationBootstrap, OnApplic
         await handler(item.data, { last });
       } catch (error) {
         this.logger.error({ err: error, job: job.name, jobId: item.id, retryCount: item.retryCount, last });
+        // в журнал — когда повторов больше не будет: временный сбой, который прошёл сам, не событие
+        if (last) this.errorLog.report(error, { job: job.name, jobId: item.id });
         throw error;
       }
     });

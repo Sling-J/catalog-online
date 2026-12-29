@@ -1,9 +1,10 @@
 import { zListProductsQuery, zLoginBody } from '@catalog/contract/zod';
 import type { ListProductsData, LoginData } from '@catalog/contract';
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createTestApp, type TestApp } from '../../test/helpers/app.js';
+import { ErrorLog } from './error-log/index.js';
 import { AppError } from './errors/index.js';
 import { RateLimit } from './rate-limit/index.js';
 
@@ -81,6 +82,19 @@ describe('core', () => {
   it('ответ не по контракту (лишнее поле) — 500 в разработке и тестах', async () => {
     const res = await t.http().get('/test/counts').expect(500);
     expect(res.body.code).toBe('internal_error');
+  });
+
+  it('неожиданное исключение — в журнал ошибок с шаблоном маршрута, ожидаемая ошибка — нет (T-605)', async () => {
+    const report = vi.spyOn(t.app.get(ErrorLog), 'report');
+    await t.http().get('/test/not-found-route').expect(404);
+    expect(report).not.toHaveBeenCalled();
+    await t.http().get('/test/crash?token=secret').set('X-Request-Id', 'req-7').expect(500);
+    expect(report).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message: 'secret details' }), {
+      method: 'GET',
+      route: '/test/crash',
+      requestId: 'req-7',
+    });
+    report.mockRestore();
   });
 
   it('неожиданное исключение — 500 internal_error без деталей', async () => {

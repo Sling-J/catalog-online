@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { configureApi } from '@/shared/api';
-import { getSiteOrigin } from '@/shared/lib';
+import { configureApi, isGoneError, isNotFoundError } from '@/shared/api';
+import { getSiteOrigin, logServerError } from '@/shared/lib';
 
 import { getTenant } from '../lib';
 import { renderSitemap, shopSitemapUrls } from '../lib/sitemap';
@@ -23,8 +23,9 @@ export const Route = createFileRoute('/sitemap.xml')({
         configureApi();
         try {
           return xml(renderSitemap(await shopSitemapUrls(tenant.subdomain, origin)));
-        } catch {
-          // магазина нет или каталог скрыт — карты нет
+        } catch (error) {
+          // магазина нет или каталог скрыт — карты нет; остальное — сбой
+          if (!isNotFoundError(error) && !isGoneError(error)) logServerError(error);
           return new Response('Not found', { status: 404 });
         }
       },
