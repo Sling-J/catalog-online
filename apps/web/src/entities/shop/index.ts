@@ -6,6 +6,7 @@ export {
   getShopLocalTime,
   groupSchedule,
   instagramLink,
+  isDemoStorefront,
   twoGisLink,
   WEEKDAYS,
   whatsappLink,

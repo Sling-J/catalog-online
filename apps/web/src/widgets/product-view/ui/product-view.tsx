@@ -4,6 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { findVariant, getPriceRange, isInStock, ProductTile, type Selection } from '@/entities/product';
+import { isDemoStorefront } from '@/entities/shop';
 import { AddToCartButton } from '@/features/add-to-cart';
 import { AskInWhatsApp } from '@/features/ask-in-whatsapp';
 import { isClientNavigation } from '@/shared/lib';
@@ -203,15 +204,17 @@ export function ProductView({
                   </span>
                   .
                 </p>
-                <div className="mt-3.5 lg:mt-[18px]">
-                  <AskInWhatsApp
-                    block
-                    phone={shop.whatsapp}
-                    message={t`Здравствуйте! Подскажите, будет ли поступление: ${product.name}?`}
-                  >
-                    <Trans>Спросить о поступлении</Trans>
-                  </AskInWhatsApp>
-                </div>
+                {!isDemoStorefront(shop) && (
+                  <div className="mt-3.5 lg:mt-[18px]">
+                    <AskInWhatsApp
+                      block
+                      phone={shop.whatsapp}
+                      message={t`Здравствуйте! Подскажите, будет ли поступление: ${product.name}?`}
+                    >
+                      <Trans>Спросить о поступлении</Trans>
+                    </AskInWhatsApp>
+                  </div>
+                )}
                 {related.length > 0 && (
                   <section className="mt-6 lg:mt-[30px]">
                     <h2 className="text-[15px] font-bold">

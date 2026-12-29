@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQuery, useSuspenseQuery } from '@tanstack/react-qu
 
 import { productFacetsQueryOptions, productsQueryOptions, ProductTile } from '@/entities/product';
 import type { ProductListParams } from '@/entities/product';
-import { shopQueryOptions } from '@/entities/shop';
+import { isDemoStorefront, shopQueryOptions } from '@/entities/shop';
 import { AskInWhatsApp } from '@/features/ask-in-whatsapp';
 import { getActiveValueFilters } from '@/features/product-filters';
 import { ClayBlock, StateScreen } from '@/shared/ui';
@@ -31,6 +31,8 @@ export function EmptyState({
 }) {
   const { t } = useLingui();
   const { data: shop } = useSuspenseQuery(shopQueryOptions(subdomain));
+  // в демо-магазине связаться не с кем (S14): кнопки WhatsApp не показываем
+  const contact = !isDemoStorefront(shop);
   const { data: all } = useSuspenseQuery(productFacetsQueryOptions(subdomain));
 
   if (params.q) {
@@ -55,12 +57,16 @@ export function EmptyState({
           <Trans>Сбросить поиск</Trans>
         </Button>
         {/* телефон: ссылка под кнопкой; компьютер: мятная кнопка рядом */}
-        <AskInWhatsApp variant="link" phone={shop.whatsapp} message={ask} className="lg:hidden">
-          <Trans>Спросить в WhatsApp</Trans>
-        </AskInWhatsApp>
-        <AskInWhatsApp phone={shop.whatsapp} message={ask} className="hidden lg:inline-flex">
-          <Trans>Спросить в WhatsApp</Trans>
-        </AskInWhatsApp>
+        {contact && (
+          <>
+            <AskInWhatsApp variant="link" phone={shop.whatsapp} message={ask} className="lg:hidden">
+              <Trans>Спросить в WhatsApp</Trans>
+            </AskInWhatsApp>
+            <AskInWhatsApp phone={shop.whatsapp} message={ask} className="hidden lg:inline-flex">
+              <Trans>Спросить в WhatsApp</Trans>
+            </AskInWhatsApp>
+          </>
+        )}
       </StateScreen>
     );
   }
@@ -103,9 +109,11 @@ export function EmptyState({
       title={<Trans>Здесь пока нет товаров</Trans>}
       description={<Trans>Загляните в другую категорию или напишите магазину.</Trans>}
     >
-      <AskInWhatsApp phone={shop.whatsapp} message={t`Здравствуйте! Подскажите, что сейчас есть в наличии?`}>
-        <Trans>Написать в WhatsApp</Trans>
-      </AskInWhatsApp>
+      {contact && (
+        <AskInWhatsApp phone={shop.whatsapp} message={t`Здравствуйте! Подскажите, что сейчас есть в наличии?`}>
+          <Trans>Написать в WhatsApp</Trans>
+        </AskInWhatsApp>
+      )}
     </StateScreen>
   );
 }

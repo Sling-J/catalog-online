@@ -3,8 +3,8 @@ import { Icon } from '@catalog/ui';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { ReactNode } from 'react';
 
-import { OpenStatus, ShopAvatar, whatsappLink } from '@/entities/shop';
-import { getSiteOrigin, isDemoShop, serviceUrls } from '@/shared/lib';
+import { isDemoStorefront, OpenStatus, ShopAvatar, whatsappLink } from '@/entities/shop';
+import { getSiteOrigin, serviceUrls } from '@/shared/lib';
 
 /**
  * Шапка магазина, закреплена при прокрутке. Нажатие на название открывает «О магазине».
@@ -28,6 +28,7 @@ export function ShopHeader({
   children?: ReactNode;
 }) {
   const { t } = useLingui();
+  const demo = isDemoStorefront(shop);
 
   return (
     // телефон: шапка закреплена, на бумаге под стеклом; компьютер: белая строка 84 px, категории ниже на бумаге
@@ -42,7 +43,7 @@ export function ShopHeader({
         </p>
       )}
       {/* демо-магазин для лендинга (S14): гость с «Посмотреть пример» должен понять, что это образец, и где сделать свой */}
-      {!shop.isPreview && isDemoShop(shop.subdomain) && (
+      {demo && (
         <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-ink-night px-4 py-2 text-center text-[13px] font-semibold text-white">
           <Trans>Это пример витрины</Trans>
           <a
@@ -85,18 +86,20 @@ export function ShopHeader({
           {search && (
             <div className="order-3 w-full lg:order-2 lg:mx-auto lg:w-auto lg:max-w-[480px] lg:flex-1">{search}</div>
           )}
-          <a
-            href={whatsappLink(shop.whatsapp)}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={t`Написать в WhatsApp`}
-            className={`press order-2 flex size-11 flex-none items-center justify-center rounded-full bg-mint text-mint-ink shadow-[0_3px_0_var(--color-mint-underside)] hover:bg-mint-hover lg:order-3 lg:h-12 lg:w-auto lg:px-[18px] ${search ? '' : 'lg:ml-auto'}`}
-          >
-            <Icon name="whatsapp" size={22} className="lg:hidden" />
-            <span className="hidden text-[15px] font-bold lg:inline">
-              <Trans>Написать в WhatsApp</Trans>
-            </span>
-          </a>
+          {!demo && (
+            <a
+              href={whatsappLink(shop.whatsapp)}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={t`Написать в WhatsApp`}
+              className={`press order-2 flex size-11 flex-none items-center justify-center rounded-full bg-mint text-mint-ink shadow-[0_3px_0_var(--color-mint-underside)] hover:bg-mint-hover lg:order-3 lg:h-12 lg:w-auto lg:px-[18px] ${search ? '' : 'lg:ml-auto'}`}
+            >
+              <Icon name="whatsapp" size={22} className="lg:hidden" />
+              <span className="hidden text-[15px] font-bold lg:inline">
+                <Trans>Написать в WhatsApp</Trans>
+              </span>
+            </a>
+          )}
           {actions && <div className="order-4 hidden lg:block">{actions}</div>}
         </div>
       </div>
